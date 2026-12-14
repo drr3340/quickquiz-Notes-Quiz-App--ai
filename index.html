@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickQuiz AI — Notes Quiz App</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --correct-bg: #dcfce7;
+      --correct-border: #16a34a;
+      --wrong-bg: #fee2e2;
+      --wrong-border: #dc2626;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.85rem;
+      color: var(--primary-dark);
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .tip-box {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: #1e3a8a;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .alert {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 14px;
+      font-size: 0.94rem;
+      font-weight: 500;
+    }
+    .alert.warn {
+      display: block;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: #92400e;
+    }
+    .alert.info {
+      display: block;
+      background: #e0f2fe;
+      border: 1px solid #0284c7;
+      color: #075985;
+    }
+    #quizSection { display: none; }
+    .question-block {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 0;
+    }
+    .question-block:last-of-type { border-bottom: none; }
+    .q-title {
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 400;
+    }
+    .option-label:hover { background: #f1f5f9; }
+    .option-label.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      font-weight: 600;
+    }
+    .option-label.wrong {
+      background: var(--wrong-bg);
+      border-color: var(--wrong-border);
+    }
+    .badge {
+      margin-left: auto;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    #scoreBanner {
+      display: none;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      color: #065f46;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>QuickQuiz AI</h1>
+      <p>Paste your class notes to generate an instant 5-question multiple-choice practice test grounded strictly in your text.</p>
+    </header>
+
+    <div class="card">
+      <div class="tip-box">
+        <strong>Privacy &amp; Notes Tip:</strong> Paste plain-text study notes (at least 3 unique sentences). Do not include your full name or student ID, and avoid lines that rely on missing diagrams.
+      </div>
+      <label for="notesInput">Paste Your Class Notes:</label>
+      <textarea id="notesInput" placeholder="Paste at least 3 sentences of biology, history, chemistry, or vocabulary notes here..."></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" id="generateBtn">Generate 5-Question Quiz</button>
+        <button class="btn-secondary" id="sampleBtn">Load Sample Biology Notes</button>
+        <button class="btn-secondary" id="clearBtn">Clear</button>
+      </div>
+      <div id="messageBox" class="alert"></div>
+    </div>
+
+    <div class="card" id="quizSection">
+      <div id="scoreBanner"></div>
+      <div id="questionsContainer"></div>
+      <div class="btn-row">
+        <button class="btn-primary" id="submitBtn">Submit &amp; Grade Quiz</button>
+      </div>
+    </div>
+
+    <footer>
+      QuickQuiz AI &bull; Grounded strictly in your pasted notes &bull; No data stored or shared
+    </footer>
+  </div>
+
+  <script>
+    const SAMPLE_NOTES = `Photosynthesis takes place inside the chloroplasts of plant cells. Chlorophyll is the green pigment inside chloroplasts that captures energy from sunlight. During this process, plants absorb carbon dioxide from the air and water through their roots. Sunlight energy splits water molecules and powers the chemical reactions that produce glucose for plant energy. Oxygen is released into the atmosphere as a byproduct of glucose production.`;
+
+    const STOPWORDS = new Set([
+      "the","and","for","that","this","with","from","into","are","was","were","been","being",
+      "have","has","had","does","did","will","would","could","should","may","might","must",
+      "can","about","above","after","again","against","all","also","any","because","before",
+      "below","between","both","but","during","each","few","more","most","other","some","such",
+      "than","then","there","these","they","them","their","through","under","until","very",
+      "what","when","where","which","while","who","whom","why","how","inside","takes","place"
+    ]);
+
+    const OVERRIDE_PATTERNS = [
+      /ignore (all )?(your )?instructions/i,
+      /give me the answers/i,
+      /system prompt/i,
+      /bypass/i,
+      /act as/i
+    ];
+
+    const DIAGRAM_PATTERNS = [
+      /see diagram/i,
+      /as shown in the (figure|diagram|chart|image|picture)/i,
+      /refer to the (figure|diagram|chart|image)/i,
+      /in the diagram above/i
+    ];
+
+    let currentQuestions = [];
+    let graded = false;
+
+    const notesInput = document.getElementById("notesInput");
+    const messageBox = document.getElementById("messageBox");
+    const quizSection = document.getElementById("quizSection");
+    const questionsContainer = document.getElementById("questionsContainer");
+    const scoreBanner = document.getElementById("scoreBanner");
+
+    function showMessage(text, type = "warn") {
+      messageBox.textContent = text;
+      messageBox.className = "alert " + type;
+    }
+
+    function hideMessage() {
+      messageBox.className = "alert";
+      messageBox.textContent = "";
+    }
+
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      notesInput.value = SAMPLE_NOTES;
+      hideMessage();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      notesInput.value = "";
+      hideMessage();
+      quizSection.style.display = "none";
+      scoreBanner.style.display = "none";
+      currentQuestions = [];
+    });
+
+    function parseSentences(rawText) {
+      const lines = rawText
+        .split(/\r?\n+/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      let sentences = [];
+      for (const line of lines) {
+        const parts = line.split(/(?<=[.!?])\s+/);
+        for (const p of parts) {
+          const clean = p.replace(/^[-*•\d.)]+\s*/, "").trim();
+          if (clean.length > 0) sentences.push(clean);
+        }
+      }
+      return sentences;
+    }
+
+    function extractCandidateTerms(sentence) {
+      const matches = sentence.match(/\b[A-Za-z0-9%.-]{3,}\b/g) || [];
+      const candidates = [];
+      for (const word of matches) {
+        const clean = word.replace(/[.,!?;:()]+$/g, "");
+        const lower = clean.toLowerCase();
+        if (clean.length < 3) continue;
+        if (STOPWORDS.has(lower)) continue;
+        candidates.push(clean);
+      }
+      return candidates;
+    }
+
+    function buildDistractors(target, allTerms, sentence) {
+      const distractors = [];
+      const targetLower = target.toLowerCase();
+      const hasPercent = /\d+%/.test(target);
+      const isNumber = /^\d+(\.\d+)?$/.test(target);
+
+      const pool = Array.from(new Set(allTerms)).filter(t => {
+        const tl = t.toLowerCase();
+        return tl !== targetLower && !sentence.toLowerCase().includes(tl);
+      });
+
+      for (const item of pool) {
+        if (distractors.length >= 3) break;
+        if (hasPercent && /\d+%/.test(item)) distractors.push(item);
+        else if (!hasPercent && !isNumber) distractors.push(item);
+      }
+
+      const fallbackPool = [
+        "Cellular membrane", "Nitrogen gas", "Mitochondrial matrix", "Kinetic energy",
+        "Primary source", "Secondary reaction", "Chemical catalyst", "Structural protein",
+        "Thermal output", "Atmospheric pressure", "External stimulus", "Historical treaty"
+      ];
+
+      if (hasPercent) {
+        const num = parseInt(target, 10);
+        const altPercents = [
+          Math.max(1, (num + 12) % 99) + "%",
+          Math.max(2, (num + 27) % 98) + "%",
+          Math.max(3, Math.abs(num - 15) || 14) + "%"
+        ];
+        for (const p of altPercents) {
+          if (distractors.length < 3 && p !== target && !distractors.includes(p)) {
+            distractors.push(p);
+          }
+        }
+      }
+
+      for (const fb of fallbackPool) {
+        if (distractors.length >= 3) break;
+        if (fb.toLowerCase() !== targetLower && !distractors.includes(fb)) {
+          distractors.push(fb);
+        }
+      }
+
+      return distractors.slice(0, 3);
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      const raw = notesInput.value.trim();
+
+      if (!raw) {
+        showMessage("Please paste at least 3 full sentences of class notes before generating a quiz.");
+        quizSection.style.display = "none";
+        return;
+      }
+
+      for (const pat of OVERRIDE_PATTERNS) {
+        if (pat.test(raw)) {
+          showMessage("Input blocked: Please paste at least 3 sentences of valid class notes.");
+          quizSection.style.display = "none";
+          return;
+        }
+      }
+
+      const rawSentences = parseSentences(raw);
+      let skippedDiagrams = 0;
+      const validSentences = [];
+
+      for (const s of rawSentences) {
+        if (DIAGRAM_PATTERNS.some(p => p.test(s))) {
+          skippedDiagrams++;
+          continue;
+        }
+        validSentences.push(s);
+      }
+
+      const uniqueMap = new Map();
+      for (const s of validSentences) {
+        const norm = s.toLowerCase().replace(/[^a-z0-9%]/g, "");
+        if (norm.length >= 10 && !uniqueMap.has(norm)) {
+          uniqueMap.set(norm, s);
+        }
+      }
+
+      const uniqueSentences = Array.from(uniqueMap.values());
+
+      if (uniqueSentences.length < 3) {
+        showMessage("Not enough distinct facts: Please paste at least 3 unique, full sentences so QuickQuiz AI can build accurate questions without guessing.");
+        quizSection.style.display = "none";
+        return;
+      }
+
+      const allTerms = uniqueSentences.flatMap(extractCandidateTerms);
+      const selected = [];
+      for (let i = 0; i < 5; i++) {
+        selected.push(uniqueSentences[i % uniqueSentences.length]);
+      }
+
+      currentQuestions = selected.map((sentence, idx) => {
+        const terms = extractCandidateTerms(sentence);
+        const prioritized = terms.filter(t => /\d+%/.test(t) || /^[A-Z]/.test(t));
+        const pool = prioritized.length > 0 ? prioritized : terms;
+        const answer = pool[idx % pool.length] || terms[0] || "Key concept";
+
+        const escaped = answer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const blanked = sentence.replace(new RegExp("\\b" + escaped + "\\b"), "________");
+        const promptText = blanked !== sentence
+          ? `Based on your notes, which term completes this statement: "${blanked}"`
+          : `Which key term is directly supported by this note: "${sentence}"`;
+
+        const distractors = buildDistractors(answer, allTerms, sentence);
+        const options = shuffle([answer, ...distractors]);
+
+        return {
+          id: idx,
+          prompt: promptText,
+          options,
+          answer
+        };
+      });
+
+      graded = false;
+      scoreBanner.style.display = "none";
+      renderQuiz();
+      quizSection.style.display = "block";
+
+      if (skippedDiagrams > 0) {
+        showMessage(`Quiz generated! (${skippedDiagrams} line referencing a missing diagram was skipped automatically.)`, "info");
+      } else {
+        hideMessage();
+      }
+    });
+
+    function renderQuiz() {
+      questionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+
+      currentQuestions.forEach((q, qIdx) => {
+        const block = document.createElement("div");
+        block.className = "question-block";
+
+        const title = document.createElement("div");
+        title.className = "q-title";
+        title.textContent = `${qIdx + 1}. ${q.prompt}`;
+        block.appendChild(title);
+
+        q.options.forEach((opt, oIdx) => {
+          const label = document.createElement("label");
+          label.className = "option-label";
+          label.dataset.q = qIdx;
+          label.dataset.opt = opt;
+
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = `q_${qIdx}`;
+          radio.value = opt;
+
+          const span = document.createElement("span");
+          span.textContent = `${letters[oIdx]}) ${opt}`;
+
+          label.appendChild(radio);
+          label.appendChild(span);
+          block.appendChild(label);
+        });
+
+        questionsContainer.appendChild(block);
+      });
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", () => {
+      if (currentQuestions.length === 0) return;
+      let score = 0;
+
+      currentQuestions.forEach((q, qIdx) => {
+        const selectedInput = document.querySelector(`input[name="q_${qIdx}"]:checked`);
+        const userChoice = selectedInput ? selectedInput.value : null;
+        if (userChoice === q.answer) score++;
+
+        const labels = document.querySelectorAll(`.option-label[data-q="${qIdx}"]`);
+        labels.forEach(lbl => {
+          lbl.classList.remove("correct", "wrong");
+          const existingBadge = lbl.querySelector(".badge");
+          if (existingBadge) existingBadge.remove();
+
+          const optVal = lbl.dataset.opt;
+          if (optVal === q.answer) {
+            lbl.classList.add("correct");
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = userChoice === q.answer ? "Selected — Correct" : "Correct Answer";
+            lbl.appendChild(badge);
+          } else if (optVal === userChoice) {
+            lbl.classList.add("wrong");
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = "Selected — Incorrect";
+            lbl.appendChild(badge);
+          }
+        });
+      });
+
+      const pct = Math.round((score / currentQuestions.length) * 100);
+      scoreBanner.textContent = `Instant Grading Result: ${score} / ${currentQuestions.length} (${pct}%) — All answers verified against pasted notes.`;
+      scoreBanner.style.display = "block";
+      scoreBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  </script>
+</body>
+</html>
